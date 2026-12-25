@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Kecengkoesam Gallery Showroom</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: sans-serif; margin:0; padding:0; background:#f5f5f5; color:#333; min-height:100dvh; display:flex; flex-direction:column; }
+  main { flex:1; }
+  h2 { text-align:center; margin:20px 0; }
+  section { display:none; }
+  section.active { display:block; }
+
+  /* Sidebar & Menu */
+  .menu-toggle {
+    position: fixed; top: 15px; left: 15px;
+    background: #333; color: #fff; border: none;
+    font-size: 24px; padding: 10px 14px;
+    cursor: pointer; border-radius: 6px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    z-index: 5000; transition: left 0.4s ease-in-out;
+  }
+  .menu-toggle.open { left: 235px; }
+  nav {
+    background:#333; color:white; width:220px; height:100dvh;
+    padding:20px 0; position:fixed; top:0; left:0;
+    transform:translateX(-240px);
+    transition:transform 0.4s ease-in-out, opacity 0.4s ease-in-out;
+    opacity:0; overflow-y:auto; z-index:2000;
+  }
+  nav.open { transform:translateX(0); opacity:1; }
+  nav ul { list-style:none; margin:0; padding:0; }
+  nav a { color:white; text-decoration:none; padding:10px 16px; display:flex; justify-content:space-between; align-items:center; width:100%; border-radius:4px; transition:background 0.3s; }
+  nav a:hover { background:#555; }
+  nav .submenu { display:none; flex-direction:column; background:#444; }
+  nav .submenu.open { display:flex; }
+  nav .submenu a { padding-left:30px; }
+
+  /* Home */
+  .home-container {
+    display:flex; flex-direction:column; justify-content:flex-end; align-items:center;
+    min-height:calc(100dvh - 34px); text-align:center;
+    background: url('images/background-BG-HTML.png') no-repeat center center/cover;
+    padding:80px 16px 48px;
+  }
+  .chat-bubble {
+    background: rgba(0, 191, 255, 0.8); color: white;
+    padding: 20px 25px; border-radius: 20px; max-width: 560px;
+    text-align: center; box-shadow:0 4px 16px rgba(0,0,0,0.25);
+  }
+  .chat-bubble h1 { margin-top:0; margin-bottom:5px; font-style:italic; font-weight:bold; color:white; font-family:'Pacifico', cursive; }
+  .chat-bubble p { margin:0; color:white; }
+
+  .page-wrap { max-width:1200px; margin:0 auto; padding:70px 16px 40px; }
+  .back-btn { display:inline-block; margin:0 0 14px; padding:9px 16px; border:none; border-radius:8px; background:#333; color:#fff; font-size:15px; cursor:pointer; }
+  .back-btn:hover { background:#555; }
+  .empty-state { text-align:center; color:#666; padding:60px 20px; font-size:17px; line-height:1.6; }
+
+  /* Album list grid */
+  .album-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:20px; }
+  .album-card { background:white; border-radius:8px; box-shadow:0 2px 6px rgba(0,0,0,0.2); overflow:hidden; text-align:center; transition:transform 0.3s; text-decoration:none; color:black; cursor:pointer; border:none; padding:0; font:inherit; }
+  .album-card:hover { transform:scale(1.03); }
+  .album-card img { width:100%; height:200px; object-fit:cover; display:block; background:#ddd; }
+  .album-card h3 { margin:10px 0 2px; font-style:italic; text-decoration:underline; font-size:16px; }
+  .album-card .count { margin:0 0 12px; color:#777; font-size:13px; }
+
+  /* Photo grid inside album */
+  .album-container { display:grid; grid-template-columns:repeat(auto-fill,minmax(220px,1fr)); gap:15px; }
+  .album-container img { width:100%; height:220px; object-fit:cover; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,0.3); cursor:pointer; transition:transform 0.3s; background:#ddd; display:block; }
+  .album-container img:hover { transform:scale(1.03); }
+
+  /* Video grid */
+  .album-card video { width:100%; height:200px; object-fit:cover; display:block; background:#000; pointer-events:none; }
+  .video-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:16px; }
+  .video-card { position:relative; border:none; padding:0; background:none; cursor:pointer; font:inherit; text-align:left; }
+  .video-card video { width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:8px; background:#000; display:block; pointer-events:none; }
+  .video-card .play-badge { position:absolute; top:50%; left:50%; transform:translate(-50%,-70%);
+    width:56px; height:56px; border-radius:50%; background:rgba(0,0,0,0.55); color:#fff;
+    display:flex; align-items:center; justify-content:center; font-size:24px; padding-left:4px; }
+  .video-card .video-name { display:block; margin:8px 2px 0; color:#444; font-size:14px; word-break:break-all; }
+
+  /* Pemutar video fullscreen */
+  .video-player { display:none; position:fixed; inset:0; background:#000; z-index:3500;
+    justify-content:center; align-items:center; }
+  .video-player.open { display:flex; }
+  .video-player video { width:100%; height:100%; max-height:100dvh; background:#000; }
+  .video-player button { position:absolute; font-size:28px; color:white; background:rgba(0,0,0,0.5);
+    border:none; width:52px; height:52px; cursor:pointer; border-radius:50%; z-index:2; }
+  .video-player .close { top:18px; right:18px; }
+  .video-player .prev { top:50%; left:14px; transform:translateY(-50%); }
+  .video-player .next { top:50%; right:14px; transform:translateY(-50%); }
+  .video-player .counter { position:absolute; bottom:16px; left:50%; transform:translateX(-50%);
+    color:#fff; background:rgba(0,0,0,0.55); padding:5px 14px; border-radius:999px; font-size:14px; z-index:2; }
+
+  /* Lightbox */
+  .lightbox { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.92); justify-content:center; align-items:center; z-index:3000; touch-action:pan-y; }
+  .lightbox.open { display:flex; }
+  .lightbox img { max-width:95%; max-height:92dvh; object-fit:contain; border-radius:10px; user-select:none; -webkit-user-drag:none; }
+  .lightbox button { position:absolute; font-size:30px; color:white; background:rgba(0,0,0,0.5); border:none; width:52px; height:52px; cursor:pointer; border-radius:50%; z-index:2; }
+  .lightbox .close { top:18px; right:18px; }
+  .lightbox .prev { top:50%; left:14px; transform:translateY(-50%); }
+  .lightbox .next { top:50%; right:14px; transform:translateY(-50%); }
+  .lightbox .counter { position:absolute; bottom:16px; left:50%; transform:translateX(-50%); color:#fff; background:rgba(0,0,0,0.55); padding:5px 14px; border-radius:999px; font-size:14px; }
+
+  footer { text-align:center; padding:8px 12px; background:#333; color:white; font-size:14px; }
+
+  /* Modal PIN */
+  .pin-modal { display:none; position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,0.7); justify-content:center; align-items:center; }
+  .pin-modal.open { display:flex; }
+  .pin-modal-content { background:rgba(255,255,255,0.92); padding:20px; border-radius:12px; text-align:center; max-width:300px; width:90%; box-shadow:0 4px 12px rgba(0,0,0,0.3); }
+  .pin-modal-content h2 { margin:0 0 15px; font-size:18px; }
+  .pin-input { letter-spacing:10px; font-size:24px; padding:10px; width:190px; text-align:center; }
+  .pin-error { color:#c0392b; min-height:20px; margin:8px 0 0; font-size:14px; }
+  .pin-buttons { margin-top:12px; display:flex; justify-content:space-around; }
+  .pin-buttons button { padding:8px 16px; border:none; border-radius:8px; cursor:pointer; font-size:14px; }
+  .btn-ok { background:#28a745; color:white; }
+  .btn-cancel { background:#dc3545; color:white; }
+
+  @media (max-width:600px) {
+    .album-list { grid-template-columns:repeat(2,1fr); gap:12px; }
+    .album-card img, .album-card video { height:140px; }
+    .album-container { grid-template-columns:repeat(2,1fr); gap:10px; }
+    .album-container img { height:150px; }
+    .menu-toggle.open { left:235px; }
+    .lightbox .prev { left:6px; } .lightbox .next { right:6px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Modal PIN -->
+<div id="pinModal" class="pin-modal">
+  <div class="pin-modal-content">
+    <h2>Masukkan PIN 6 Digit</h2>
+    <input type="password" id="pinInput" class="pin-input" maxlength="6" inputmode="numeric" autocomplete="off" placeholder="••••••">
+    <p class="pin-error" id="pinError"></p>
+    <div class="pin-buttons">
+      <button class="btn-ok" id="pinOk">OK</button>
+      <button class="btn-cancel" id="pinCancel">Batal</button>
+    </div>
+  </div>
+</div>
+
+<button class="menu-toggle" id="menu-button" aria-label="Menu">☰</button>
+<nav id="sidebar">
+  <ul>
+    <li><a href="#" data-page="home">Beranda</a></li>
+    <li>
+      <a href="#" id="gallery-toggle">Gallery <span>▼</span></a>
+      <div class="submenu" id="gallery-submenu">
+        <a href="#" id="menu-foto">Foto</a>
+        <a href="#" data-page="video">Video</a>
+        <a href="#" id="private-link">Private</a>
+      </div>
+    </li>
+    <li><a href="#" data-page="about">About Me</a></li>
+  </ul>
+</nav>
+
+<main>
+  <!-- Home -->
+  <section id="home" class="active">
+    <div class="home-container">
+      <div class="chat-bubble">
+        <h1><em><strong>Welcome</strong></em></h1>
+        <p>This is personal gallery showroom of all my artworks.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Daftar Album Foto (setelah PIN) -->
+  <section id="album-list">
+    <div class="page-wrap">
+      <h2>Daftar Album</h2>
+      <div class="album-list" id="albumCards"></div>
+    </div>
+  </section>
+
+  <!-- Isi Album -->
+  <section id="album-view">
+    <div class="page-wrap">
+      <button class="back-btn" id="backToAlbums">← Kembali ke Daftar Album</button>
+      <h2 id="albumTitle"></h2>
+      <div class="album-container" id="albumGrid"></div>
+    </div>
+  </section>
+
+  <!-- Daftar Album Video -->
+  <section id="video">
+    <div class="page-wrap">
+      <h2>Video</h2>
+      <div class="album-list" id="videoAlbumCards"></div>
+      <div class="empty-state" id="videoEmpty">Belum ada video di sini.<br>Folder video yang ditambahkan nanti akan tampil di halaman ini.</div>
+    </div>
+  </section>
+
+  <!-- Isi Album Video -->
+  <section id="video-album-view">
+    <div class="page-wrap">
+      <button class="back-btn" id="backToVideoAlbums">← Kembali ke Daftar Album Video</button>
+      <h2 id="videoAlbumTitle"></h2>
+      <div class="video-grid" id="videoGrid"></div>
+    </div>
+  </section>
+
+  <!-- About Me -->
+  <section id="about">
+    <div class="page-wrap">
+      <h2>About Me</h2>
+      <div class="empty-state">
+        <p><em><strong>Welcome</strong></em></p>
+        <p>This is personal gallery showroom of all my artworks.</p>
+        <p>© 2025 Album pribadi, tidak untuk di publikasi.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Lightbox -->
+<div id="lightbox" class="lightbox">
+  <button class="close" id="lbClose" aria-label="Tutup">✖</button>
+  <button class="prev" id="lbPrev" aria-label="Sebelumnya">❮</button>
+  <img id="lbImg" src="" alt="">
+  <button class="next" id="lbNext" aria-label="Berikutnya">❯</button>
+  <div class="counter" id="lbCounter"></div>
+</div>
+
+<!-- Pemutar Video Fullscreen -->
+<div id="videoPlayer" class="video-player">
+  <button class="close" id="vpClose" aria-label="Tutup">✖</button>
+  <button class="prev" id="vpPrev" aria-label="Sebelumnya">❮</button>
+  <video id="vpVideo" controls playsinline></video>
+  <button class="next" id="vpNext" aria-label="Berikutnya">❯</button>
+  <div class="counter" id="vpCounter"></div>
+</div>
+
+<footer>© 2025 Album pribadi, tidak untuk di publikasi.</footer>
+
+<script>
+/* ============================================================
+   AUTO-DISCOVERY (utama) + DATA CADANGAN (fallback)
+
+   Halaman ini otomatis membaca isi repo GitHub:
+   - Setiap folder di images/ (kecuali folder "covers")
+     otomatis tampil sebagai album. Foto di dalamnya urut
+     nama file; foto terakhir otomatis jadi cover album.
+   - Setiap folder di videos/ otomatis tampil sebagai album
+     video di menu Video (cover dari frame video terakhir).
+     File video lepas langsung di videos/ tampil sebagai
+     album umum bernama "Video".
+   Jadi menambah album/foto/video cukup upload folder/file
+   ke repo lalu commit — TIDAK perlu edit file ini lagi.
+   Nama folder album baru sebaiknya huruf kecil tanpa spasi,
+   contoh: images/album-liburan/ (tampil: "Album Liburan").
+   Nama file foto sebaiknya berawalan urutan/tanggal, contoh:
+   001-foto.jpg, 002-foto.jpg, supaya urutannya benar.
+
+   Daftar ALBUMS_FALLBACK dan VIDEO_ALBUMS_FALLBACK di bawah hanya
+   dipakai sebagai cadangan bila GitHub API tidak bisa diakses
+   (offline, batas kuota API, atau file dibuka lokal).
+   ============================================================ */
+const ALBUMS_FALLBACK = [
+  {
+    "name": "Eka Pramita",
+    "folder": "images/eka-pramita",
+    "photos": [
+      "001-2d6dbb47c39140d27d915d4e4fa822239cfb6dd2.png",
+      "002-5a106a312aad23d320e8c3cab2a385f14a29412d.png",
+      "003-8ea7edf9d1be7a970d776a2ca9b22693e3d6e4bf.png",
+      "004-export202509040527129990.png",
+      "005-export202509040534194430.png",
+      "006-export202509040538409280.png",
+      "007-export202509040552304570.png",
+      "008-export202509040605350450.png",
+      "009-0ef307296b78f739aa6f49dee234a14054957448.png",
+      "010-3a3ee60573c701779f5d0928bdd2262051c66744.png",
+      "011-3ef102f29ed156c30de74a365f8c28583a6a591e.png",
+      "012-6de9e60e80d5a4d92ffca4be767850ff611c30e8.png",
+      "013-a038ca566048f432e56c2376417fe57f3f3b1eda.png",
+      "014-b6c371a728e936a94d04b21bfdb8f05d12bdb43f.png",
+      "015-de531d3f386c557321494fd5dd4d8f19e225ab55.png",
+      "016-f3fae7cfac62ee70451174a30d1ecff26588e4ab.png"
+    ]
+  },
+  {
+    "name": "Citra Ayu Puspitasari",
+    "folder": "images/citra-ayu-puspitasari",
+    "photos": [
+      "001-6079b802e0ded288aafae88c54c549cf5aba67e6-imgupscaler-ai-Upscaler-4-K.png",
+      "002-export202509030536430850-imgupscaler-ai-Upscaler-4-K.png",
+      "003-export202509030606516820-imgupscaler-ai-Upscaler-4-K.png",
+      "004-export202509032308161230.png",
+      "005-export202509032311219930.png",
+      "006-export202509032313535620.png",
+      "007-IMG-20250903-231505.png",
+      "008-a69594fce549b61825e413237f68dd84-high.webp",
+      "009-IMG-20250904-044857.png",
+      "010-export202509040514488540.png",
+      "011-IMG-20250904-044927.png",
+      "012-IMG-20250904-045003.png"
+    ]
+  },
+  {
+    "name": "Ladysqueen Tika",
+    "folder": "images/ladysqueen-tika",
+    "photos": [
+      "001-20250830-2347-image-imgupscaler-ai-Upscaler-4-K.png",
+      "002-20250830-2351-image-imgupscaler-ai-Upscaler-4-K.png",
+      "003-20250830-2355-image-imgupscaler-ai-Upscaler-4-K.png",
+      "004-20250831-0006-image-imgupscaler-ai-Upscaler-4-K.png",
+      "005-20250831-0009-image-imgupscaler-ai-Upscaler-4-K.png",
+      "006-20250831-0013-image-imgupscaler-ai-Upscaler-4-K.png",
+      "007-20250831-0016-image-imgupscaler-ai-Upscaler-8-K.png",
+      "008-20250831-0032-image-imgupscaler-ai-Upscaler-4-K.png",
+      "009-e710ecb2fddabf63df1324c4c4aaa3e5afb3242c.png",
+      "010-Ladysqueen-Tika-1.png",
+      "011-Ladysqueen-Tika-2.png",
+      "012-Ladysqueen-Tika-3.png",
+      "013-Ladysqueen-Tika-4.png",
+      "014-Ladysqueen-Tika-5.png",
+      "015-Ladysqueen-Tika-6.png",
+      "016-Ladysqueen-Tika-7.png"
+    ]
+  },
+  {
+    "name": "Merinda Eyin",
+    "folder": "images/merinda-eyin",
+    "photos": [
+      "001-Eyin-1.png",
+      "002-Eyin-2.png",
+      "003-Eyin-3.png",
+      "004-Eyin-4.png",
+      "005-Eyin-5.png",
+      "006-Eyin-6.png",
+      "007-Eyin-7.png",
+      "008-Eyin-8.png",
+      "009-Eyin-9.png"
+    ]
+  },
+  {
+    "name": "Retno Ayu",
+    "folder": "images/retno-ayu",
+    "photos": [
+      "001-image-imgupscaler-ai-Upscaler-4-K.png",
+      "002-20250827-1533-image-imgupscaler-ai-Upscaler-4-K.png"
+    ]
+  },
+  {
+    "name": "Siska Permatasari",
+    "folder": "images/siska-permatasari",
+    "photos": [
+      "001-20250827-1229-image-imgupscaler-ai-Upscaler-8-K.png",
+      "002-20250827-1233-image-imgupscaler-ai-Upscaler-4-K.png",
+      "003-20250827-1240-image-imgupscaler-ai-Upscaler-4-K.png",
+      "004-20250827-1254-image-imgupscaler-ai-Upscaler-4-K.png",
+      "005-20250827-1420-image-imgupscaler-ai-Upscaler-4-K.png",
+      "006-20250827-1423-image-imgupscaler-ai-Upscaler-4-K.png",
+      "007-20250827-1426-image-imgupscaler-ai-Upscaler-4-K.png",
+      "008-20250827-1429-image-imgupscaler-ai-Upscaler-4-K.png",
+      "009-20250827-1435-image-imgupscaler-ai-Upscaler-4-K.png",
+      "010-20250827-1437-image-imgupscaler-ai-Upscaler-4-K.png",
+      "011-20250827-1441-image-imgupscaler-ai-Upscaler-4-K.png",
+      "012-image-imgupscaler-ai-Upscaler-4-K.png",
+      "013-IMG-20250829-010431.png",
+      "014-IMG-20250829-010524.png"
+    ]
+  },
+  {
+    "name": "Pze Nhy",
+    "folder": "images/pze-nhy",
+    "photos": [
+      "001-20250828-0954-image-1-imgupscaler-ai-Upscaler-4-K.png",
+      "002-20250828-0958-image.png",
+      "003-20250828-1016-image-2f001c-imgupscaler-ai-Upscaler-4-K.png",
+      "004-20250828-1031-image-imgupscaler-ai-Upscaler-4-K.png",
+      "005-487219910-1064855832344289-5680224190288617653-n-imgupscaler-ai-General-4-K.png",
+      "006-export202508281109301730-imgupscaler-ai-Upscaler-4-K.png",
+      "007-IMG-20250828-111349-imgupscaler-ai-Upscaler-2-K.png",
+      "008-IMG-20250828-111414-imgupscaler-ai-Upscaler-4-K.png",
+      "009-IMG-20250828-111422-imgupscaler-ai-Upscaler-4-K.png"
+    ]
+  },
+  {
+    "name": "Tika Rianti",
+    "folder": "images/tika-rianti",
+    "photos": [
+      "001-0b08befa33b9ee93cef906825a146825326ca995.png",
+      "002-20250901-1516-image.png",
+      "003-20250901-1526-image.png",
+      "004-20250901-1527-image.png",
+      "005-20250901-1532-image.png",
+      "006-20250901-1533-image.png",
+      "007-20250901-1534-image.png",
+      "008-20250901-1537-image.png",
+      "009-20250901-1537-image-1.png",
+      "010-20250901-1543-image.png",
+      "011-20250901-1547-image.png",
+      "012-20250901-1548-image.png",
+      "013-38a961a539f0fe558df4e8d879f333d5bf991973.png",
+      "014-ca12b78b8c1cc1a1f999e3732256fcf6d103d520.png",
+      "015-export202509011114479920.png",
+      "016-export202509011319132890.png",
+      "017-export202509011455007670.png",
+      "018-export202509011458541670.png",
+      "019-f88743079fa3048deefcc9a7daf3d8825739e267.png",
+      "020-IMG-20250901-095309.png",
+      "021-IMG-20250901-104914.png",
+      "022-IMG-20250901-105425.png",
+      "023-IMG-20250901-150238.png",
+      "024-IMG-20250901-150330.png",
+      "025-export202509032235039510.png",
+      "026-export202509032253414840.png",
+      "027-IMG-20250903-225626.png"
+    ]
+  }
+];
+
+const VIDEO_ALBUMS_FALLBACK = [
+  // contoh: {name: "Video", folder: "videos", videos: ["namavideo.mp4"]}
+];
+
+/* PIN disimpan sebagai hash SHA-256, bukan teks polos. */
+const PIN_HASH = "cc98f00475c3a1c2314ca1678f56be5e691df67937984e62a16be79b5917d32b";
+
+/* ---------- AUTO-DISCOVERY-START ---------- */
+/* Membaca daftar folder album & video langsung dari repo GitHub.
+   Bila gagal, daftar cadangan (fallback) di atas tetap dipakai. */
+let ALBUMS = ALBUMS_FALLBACK;
+let VIDEO_ALBUMS = VIDEO_ALBUMS_FALLBACK;
+const GITHUB_REPO = "kecengkoesam/Gallery_Showroom";
+const ALBUM_NAME_MAP = {
+  "eka-pramita": "Eka Pramita",
+  "citra-ayu-puspitasari": "Citra Ayu Puspitasari",
+  "ladysqueen-tika": "Ladysqueen Tika",
+  "merinda-eyin": "Merinda Eyin",
+  "retno-ayu": "Retno Ayu",
+  "siska-permatasari": "Siska Permatasari",
+  "pze-nhy": "Pze Nhy",
+  "tika-rianti": "Tika Rianti"
+};
+/* Urutan tampil 8 album lama dipertahankan; album baru menyusul urut nama. */
+const ALBUM_ORDER = Object.keys(ALBUM_NAME_MAP);
+const IMAGE_FILE = /\.(jpe?g|png|webp|gif)$/i;
+const VIDEO_FILE = /\.(mp4|webm|mov)$/i;
+const DISCOVERY_CACHE_KEY = "gs-discovery-v3";
+const DISCOVERY_CACHE_MS = 10 * 60 * 1000; /* cache 10 menit per sesi */
+
+function albumDisplayName(slug){
+  if(ALBUM_NAME_MAP[slug]) return ALBUM_NAME_MAP[slug];
+  return slug.replace(/[-_]+/g, " ").trim()
+    .replace(/\b\w/g, c => c.toUpperCase());
+}
+function sortByName(entries){
+  return entries.slice().sort((a, b) =>
+    a.name.localeCompare(b.name, undefined, {numeric: true, sensitivity: "base"}));
+}
+async function fetchRepoContents(path){
+  const res = await fetch(
+    "https://api.github.com/repos/" + GITHUB_REPO + "/contents/" + path,
+    {headers: {"Accept": "application/vnd.github+json"}});
+  if(!res.ok) throw new Error("GitHub API " + res.status + " untuk " + path);
+  const data = await res.json();
+  if(!Array.isArray(data)) throw new Error("Respons GitHub API tidak terduga untuk " + path);
+  return data;
+}
+function readDiscoveryCache(){
+  try{
+    const raw = sessionStorage.getItem(DISCOVERY_CACHE_KEY);
+    if(!raw) return null;
+    const cached = JSON.parse(raw);
+    if(!cached || !Array.isArray(cached.albums) || !cached.albums.length) return null;
+    if(Date.now() - cached.ts > DISCOVERY_CACHE_MS) return null;
+    return cached;
+  }catch(e){ return null; }
+}
+function writeDiscoveryCache(){
+  try{
+    sessionStorage.setItem(DISCOVERY_CACHE_KEY,
+      JSON.stringify({ts: Date.now(), albums: ALBUMS, videoAlbums: VIDEO_ALBUMS}));
+  }catch(e){ /* cache gagal tidak masalah */ }
+}
+async function autoDiscover(){
+  const cached = readDiscoveryCache();
+  if(cached){
+    ALBUMS = cached.albums;
+    if(Array.isArray(cached.videoAlbums) && cached.videoAlbums.length) VIDEO_ALBUMS = cached.videoAlbums;
+    return "cache";
+  }
+  try{
+    const root = await fetchRepoContents("images");
+    const dirs = root.filter(e =>
+      e.type === "dir" && e.name.toLowerCase() !== "covers");
+    dirs.sort((a, b) => {
+      const ia = ALBUM_ORDER.indexOf(a.name), ib = ALBUM_ORDER.indexOf(b.name);
+      if(ia !== -1 && ib !== -1) return ia - ib;
+      if(ia !== -1) return -1;
+      if(ib !== -1) return 1;
+      return a.name.localeCompare(b.name, undefined, {numeric: true, sensitivity: "base"});
+    });
+    const discovered = await Promise.all(dirs.map(async dir => {
+      const entries = await fetchRepoContents("images/" + encodeURIComponent(dir.name));
+      const photos = sortByName(entries.filter(e =>
+        e.type === "file" && IMAGE_FILE.test(e.name))).map(e => e.name);
+      return {name: albumDisplayName(dir.name), folder: "images/" + dir.name, photos: photos};
+    }));
+    const albums = discovered.filter(a => a.photos.length);
+    if(!albums.length) throw new Error("Tidak ada album berisi foto di images/");
+    ALBUMS = albums;
+  }catch(e){
+    console.info("Auto-discovery album gagal, memakai daftar cadangan.", e);
+    return "fallback";
+  }
+  try{
+    const root = await fetchRepoContents("videos");
+    const loose = sortByName(root.filter(e =>
+      e.type === "file" && VIDEO_FILE.test(e.name))).map(e => e.name);
+    const dirs = root.filter(e => e.type === "dir");
+    dirs.sort((a, b) => {
+      const ia = ALBUM_ORDER.indexOf(a.name), ib = ALBUM_ORDER.indexOf(b.name);
+      if(ia !== -1 && ib !== -1) return ia - ib;
+      if(ia !== -1) return -1;
+      if(ib !== -1) return 1;
+      return a.name.localeCompare(b.name, undefined, {numeric: true, sensitivity: "base"});
+    });
+    const folderAlbums = await Promise.all(dirs.map(async dir => {
+      try{
+        const entries = await fetchRepoContents("videos/" + encodeURIComponent(dir.name));
+        const videos = sortByName(entries.filter(e =>
+          e.type === "file" && VIDEO_FILE.test(e.name))).map(e => e.name);
+        return {name: albumDisplayName(dir.name), folder: "videos/" + dir.name, videos: videos};
+      }catch(e){
+        console.info("Album video " + dir.name + " gagal dibaca, dilewati.", e);
+        return {name: albumDisplayName(dir.name), folder: "videos/" + dir.name, videos: []};
+      }
+    }));
+    const videoAlbums = folderAlbums.filter(a => a.videos.length);
+    if(loose.length)
+      videoAlbums.unshift({name: "Video", folder: "videos", videos: loose});
+    if(videoAlbums.length) VIDEO_ALBUMS = videoAlbums;
+  }catch(e){
+    console.info("Auto-discovery video gagal, memakai daftar cadangan.", e);
+  }
+  writeDiscoveryCache();
+  return "api";
+}
+/* ---------- AUTO-DISCOVERY-END ---------- */
+
+/* ---------- SHA-256 (cadangan bila crypto.subtle tidak ada) ---------- */
+function sha256(ascii){
+  function rr(v,a){return (v>>>a)|(v<<(32-a));}
+  var mathPow=Math.pow,maxWord=mathPow(2,32),result='';
+  var words=[],asciiBitLength=ascii.length*8;
+  var hash=sha256.h=sha256.h||[],k=sha256.k=sha256.k||[];
+  var primeCounter=k.length,isComposite={};
+  for(var candidate=2;primeCounter<64;candidate++){
+    if(!isComposite[candidate]){
+      for(var i=0;i<313;i+=candidate){isComposite[i]=candidate;}
+      hash[primeCounter]=(mathPow(candidate,.5)*maxWord)|0;
+      k[primeCounter++]=(mathPow(candidate,1/3)*maxWord)|0;
+    }
+  }
+  ascii+='\x80';
+  while(ascii.length%64-56)ascii+='\x00';
+  for(var i=0;i<ascii.length;i++){
+    var j=ascii.charCodeAt(i); if(j>>8)return '';
+    words[i>>2]|=j<<((3-i)%4)*8;
+  }
+  words[words.length]=(asciiBitLength/maxWord)|0;
+  words[words.length]=asciiBitLength;
+  for(var j=0;j<words.length;){
+    var w=words.slice(j,j+=16),oldHash=hash;
+    hash=hash.slice(0,8);
+    for(var i=0;i<64;i++){
+      var w15=w[i-15],w2=w[i-2];
+      var a=hash[0],e=hash[4];
+      var temp1=hash[7]
+        +(rr(e,6)^rr(e,11)^rr(e,25))
+        +((e&hash[5])^((~e)&hash[6]))
+        +k[i]
+        +(w[i]=(i<16)?w[i]:(w[i-16]
+          +(rr(w15,7)^rr(w15,18)^(w15>>>3))
+          +w[i-7]
+          +(rr(w2,17)^rr(w2,19)^(w2>>>10)))|0);
+      var temp2=(rr(a,2)^rr(a,13)^rr(a,22))
+        +((a&hash[1])^(a&hash[2])^(hash[1]&hash[2]));
+      hash=[(temp1+temp2)|0].concat(hash);
+      hash[4]=(hash[4]+temp1)|0;
+    }
+    for(var i=0;i<8;i++){hash[i]=(hash[i]+oldHash[i])|0;}
+  }
+  for(var i=0;i<8;i++){
+    for(var j=3;j+1;j--){
+      var b=(hash[i]>>(j*8))&255;
+      result+=((b<16)?0:'')+b.toString(16);
+    }
+  }
+  return result;
+}
+
+/* ---------- Navigasi ---------- */
+const sidebar=document.getElementById('sidebar');
+const menuBtn=document.getElementById('menu-button');
+function closeSidebar(){ sidebar.classList.remove('open'); menuBtn.classList.remove('open'); }
+menuBtn.addEventListener('click',()=>{
+  sidebar.classList.toggle('open');
+  menuBtn.classList.toggle('open');
+});
+document.getElementById('gallery-toggle').addEventListener('click',(e)=>{
+  e.preventDefault();
+  document.getElementById('gallery-submenu').classList.toggle('open');
+});
+function showPage(id){
+  document.querySelectorAll('main section').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  closeSidebar();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('[data-page]').forEach(a=>{
+  a.addEventListener('click',(e)=>{ e.preventDefault(); showPage(a.dataset.page); });
+});
+
+/* ---------- PIN / Private ---------- */
+const pinModal=document.getElementById('pinModal');
+const pinInput=document.getElementById('pinInput');
+const pinError=document.getElementById('pinError');
+function pinUnlocked(){ return sessionStorage.getItem('gs-unlocked')==='1'; }
+function openAlbums(){
+  if(pinUnlocked()){ renderAlbumList(); showPage('album-list'); }
+  else{
+    closeSidebar();
+    pinInput.value=''; pinError.textContent='';
+    pinModal.classList.add('open');
+    setTimeout(()=>pinInput.focus(),50);
+  }
+}
+document.getElementById('private-link').addEventListener('click',(e)=>{ e.preventDefault(); openAlbums(); });
+document.getElementById('menu-foto').addEventListener('click',(e)=>{ e.preventDefault(); openAlbums(); });
+function closePin(){ pinModal.classList.remove('open'); }
+document.getElementById('pinCancel').addEventListener('click',closePin);
+pinModal.addEventListener('click',(e)=>{ if(e.target===pinModal) closePin(); });
+function tryPin(){
+  if(sha256(pinInput.value)===PIN_HASH){
+    sessionStorage.setItem('gs-unlocked','1');
+    closePin(); renderAlbumList(); showPage('album-list');
+  }else{
+    pinError.textContent='PIN salah! Akses ditolak.';
+    pinInput.value=''; pinInput.focus();
+  }
+}
+document.getElementById('pinOk').addEventListener('click',tryPin);
+pinInput.addEventListener('keydown',(e)=>{ if(e.key==='Enter') tryPin(); });
+
+/* ---------- Daftar album (cover = foto terbaru/terakhir) ---------- */
+function mediaUrl(path){
+  return path.split('/').map(encodeURIComponent).join('/');
+}
+let albumListRendered=false;
+function renderAlbumList(force){
+  if(albumListRendered && !force) return;
+  albumListRendered=true;
+  const wrap=document.getElementById('albumCards');
+  wrap.innerHTML='';
+  ALBUMS.forEach((album,idx)=>{
+    const card=document.createElement('button');
+    card.className='album-card';
+    const cover=album.photos[album.photos.length-1];
+    card.innerHTML='<img loading="lazy" src="'+mediaUrl(album.folder+'/'+cover)+'" alt="'+album.name+'">'
+      +'<h3><em><u>'+album.name+'</u></em></h3>'
+      +'<p class="count">'+album.photos.length+' foto</p>';
+    card.addEventListener('click',()=>openAlbum(idx));
+    wrap.appendChild(card);
+  });
+}
+
+/* ---------- Isi album (dirender saat dibuka) ---------- */
+let currentAlbum=null;
+function openAlbum(idx){
+  if(!pinUnlocked()){ openAlbums(); return; }
+  currentAlbum=ALBUMS[idx];
+  document.getElementById('albumTitle').textContent='Album: '+currentAlbum.name;
+  const grid=document.getElementById('albumGrid');
+  grid.innerHTML='';
+  currentAlbum.photos.forEach((file,i)=>{
+    const img=document.createElement('img');
+    img.loading='lazy';
+    img.src=mediaUrl(currentAlbum.folder+'/'+file);
+    img.alt=currentAlbum.name+' '+(i+1);
+    img.addEventListener('click',()=>openLightbox(i));
+    grid.appendChild(img);
+  });
+  showPage('album-view');
+}
+document.getElementById('backToAlbums').addEventListener('click',()=>{
+  renderAlbumList(); showPage('album-list');
+});
+
+/* ---------- Lightbox ---------- */
+const lightbox=document.getElementById('lightbox');
+const lbImg=document.getElementById('lbImg');
+const lbCounter=document.getElementById('lbCounter');
+let lbIndex=0;
+function showLb(){
+  const file=currentAlbum.photos[lbIndex];
+  lbImg.src=mediaUrl(currentAlbum.folder+'/'+file);
+  lbImg.alt=currentAlbum.name+' '+(lbIndex+1);
+  lbCounter.textContent=(lbIndex+1)+' / '+currentAlbum.photos.length;
+}
+function openLightbox(i){ lbIndex=i; showLb(); lightbox.classList.add('open'); }
+function closeLightbox(){ lightbox.classList.remove('open'); lbImg.src=''; }
+function lbStep(d){
+  const n=currentAlbum.photos.length;
+  lbIndex=(lbIndex+d+n)%n; showLb();
+}
+document.getElementById('lbClose').addEventListener('click',closeLightbox);
+document.getElementById('lbPrev').addEventListener('click',(e)=>{ e.stopPropagation(); lbStep(-1); });
+document.getElementById('lbNext').addEventListener('click',(e)=>{ e.stopPropagation(); lbStep(1); });
+lightbox.addEventListener('click',(e)=>{ if(e.target===lightbox) closeLightbox(); });
+document.addEventListener('keydown',(e)=>{
+  if(videoPlayer.classList.contains('open')){
+    if(e.key==='Escape') closeVideoPlayer();
+    else if(e.key==='ArrowLeft') vpStep(-1);
+    else if(e.key==='ArrowRight') vpStep(1);
+    return;
+  }
+  if(!lightbox.classList.contains('open')) return;
+  if(e.key==='Escape') closeLightbox();
+  else if(e.key==='ArrowLeft') lbStep(-1);
+  else if(e.key==='ArrowRight') lbStep(1);
+});
+let touchX=null;
+lightbox.addEventListener('touchstart',(e)=>{ touchX=e.changedTouches[0].clientX; },{passive:true});
+lightbox.addEventListener('touchend',(e)=>{
+  if(touchX===null) return;
+  const dx=e.changedTouches[0].clientX-touchX;
+  if(Math.abs(dx)>45) lbStep(dx<0?1:-1);
+  touchX=null;
+},{passive:true});
+
+/* ---------- Album Video (cover = frame video terakhir) ---------- */
+let videoAlbumsRendered=false;
+function renderVideoAlbums(force){
+  if(videoAlbumsRendered && !force) return;
+  videoAlbumsRendered=true;
+  const wrap=document.getElementById('videoAlbumCards');
+  wrap.innerHTML='';
+  document.getElementById('videoEmpty').style.display=VIDEO_ALBUMS.length?'none':'';
+  VIDEO_ALBUMS.forEach((album,idx)=>{
+    const card=document.createElement('button');
+    card.className='album-card';
+    const cover=album.videos[album.videos.length-1];
+    const v=document.createElement('video');
+    v.muted=true; v.playsInline=true; v.preload='metadata';
+    v.src=mediaUrl(album.folder+'/'+cover)+'#t=0.5';
+    card.appendChild(v);
+    const h=document.createElement('h3');
+    h.innerHTML='<em><u></u></em>';
+    h.querySelector('u').textContent=album.name;
+    card.appendChild(h);
+    const c=document.createElement('p');
+    c.className='count';
+    c.textContent=album.videos.length+' video';
+    card.appendChild(c);
+    card.addEventListener('click',()=>openVideoAlbum(idx));
+    wrap.appendChild(card);
+  });
+}
+
+/* ---------- Isi album video ---------- */
+let currentVideoAlbum=null;
+function openVideoAlbum(idx){
+  currentVideoAlbum=VIDEO_ALBUMS[idx];
+  document.getElementById('videoAlbumTitle').textContent='Album: '+currentVideoAlbum.name;
+  const grid=document.getElementById('videoGrid');
+  grid.innerHTML='';
+  currentVideoAlbum.videos.forEach((file,i)=>{
+    const card=document.createElement('button');
+    card.className='video-card';
+    const v=document.createElement('video');
+    v.muted=true; v.playsInline=true; v.preload='metadata';
+    v.src=mediaUrl(currentVideoAlbum.folder+'/'+file)+'#t=0.5';
+    card.appendChild(v);
+    const badge=document.createElement('span');
+    badge.className='play-badge'; badge.textContent='▶';
+    card.appendChild(badge);
+    const label=document.createElement('span');
+    label.className='video-name'; label.textContent=file;
+    card.appendChild(label);
+    card.addEventListener('click',()=>openVideoPlayer(i));
+    grid.appendChild(card);
+  });
+  showPage('video-album-view');
+}
+document.getElementById('backToVideoAlbums').addEventListener('click',()=>{
+  renderVideoAlbums(); showPage('video');
+});
+
+/* ---------- Pemutar video fullscreen ---------- */
+const videoPlayer=document.getElementById('videoPlayer');
+const vpVideo=document.getElementById('vpVideo');
+const vpCounter=document.getElementById('vpCounter');
+let vpIndex=0;
+function showVp(){
+  const file=currentVideoAlbum.videos[vpIndex];
+  vpVideo.src=mediaUrl(currentVideoAlbum.folder+'/'+file);
+  vpCounter.textContent=(vpIndex+1)+' / '+currentVideoAlbum.videos.length;
+  const playPromise=vpVideo.play();
+  if(playPromise) playPromise.catch(()=>{});
+}
+function openVideoPlayer(i){
+  vpIndex=i;
+  videoPlayer.classList.add('open');
+  showVp();
+  if(videoPlayer.requestFullscreen){
+    const fsPromise=videoPlayer.requestFullscreen();
+    if(fsPromise) fsPromise.catch(()=>{});
+  }
+}
+function closeVideoPlayer(){
+  vpVideo.pause();
+  vpVideo.removeAttribute('src');
+  vpVideo.load();
+  videoPlayer.classList.remove('open');
+  if(document.fullscreenElement && document.exitFullscreen)
+    document.exitFullscreen().catch(()=>{});
+}
+function vpStep(d){
+  const n=currentVideoAlbum.videos.length;
+  vpIndex=(vpIndex+d+n)%n; showVp();
+}
+document.getElementById('vpClose').addEventListener('click',closeVideoPlayer);
+document.getElementById('vpPrev').addEventListener('click',(e)=>{ e.stopPropagation(); vpStep(-1); });
+document.getElementById('vpNext').addEventListener('click',(e)=>{ e.stopPropagation(); vpStep(1); });
+videoPlayer.addEventListener('click',(e)=>{ if(e.target===videoPlayer) closeVideoPlayer(); });
+renderVideoAlbums();
+
+/* ---------- Jalankan auto-discovery ----------
+   Daftar cadangan tampil dulu bila perlu; begitu hasil
+   discovery tiba, daftar album & video diperbarui. */
+autoDiscover().then(()=>{
+  if(albumListRendered) renderAlbumList(true);
+  renderVideoAlbums(true);
+});
+</script>
+</body>
+</html>
